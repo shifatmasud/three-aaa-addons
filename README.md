@@ -7,6 +7,30 @@ butter-smooth renders instead of flagship assumptions.
 
 No three import inside: pass your `THREE` namespace in, works across versions.
 
+## Purpose
+
+Most of the world does not run a flagship. It runs phones like the Galaxy
+M02s (Adreno 506) and laptops like an Intel UHD 600 — and most WebGL demos
+assume the opposite, then stutter, overheat, or render black textures on
+exactly those devices.
+
+This repo exists so a beautiful render does not require expensive hardware.
+It gives Three.js a tiered AAA post chain — bloom, filmic grade, AA,
+upscale — where every tier is priced from **measured** device profiles
+(shade-device-lab), not spec-sheet guesses: the phone tier is fragment-bound
+with no shader disk cache and a 4096 texture cap, the laptop tier is
+vertex/CPU-bound with an MSAA trap (reports 16, slow in practice), and the
+presets carry that shape instead of one generic "low" switch.
+
+What it is: drop-in MIT addons with hard gates (phone p95 ≤50ms at
+≤322,224px; laptop p95 ≤40ms at ≤853,750px) and a budget manifest so the
+look stays CI-checkable. What it is not: a replacement renderer, a full
+SMAA/AMD FSR implementation, or a claim of on-device proof — cost figures
+are labelled estimates from measured coefficients until calibrated on the
+devices themselves. Honest limits are stated below, on purpose.
+
+Built by Shifat Masud, who develops on these devices — for people like him.
+
 ## Use
 ```js
 import * as THREE from 'three';
