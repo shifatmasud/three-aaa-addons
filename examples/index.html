@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AAA WebGL2 addons — low-end-headroom demo</title>
+<style>body{margin:0;background:#121315;color:#fafafa;font:14px system-ui}canvas{display:block}
+#hud{position:fixed;left:12px;top:12px;background:#000a;padding:10px 14px;border-radius:10px}
+button{background:#1581e6;color:#fff;border:0;border-radius:8px;padding:6px 12px;margin-right:6px}</style>
+<div id="hud"><b>AAA addons</b> <span id="tier"></span><br>
+<button data-t="phone">phone</button><button data-t="laptop">laptop</button><button data-t="flagship">flagship</button>
+<div id="stats"></div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.180.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { createAAAComposer, matcapMaterial, contactShadowMaterial } from '../src/index.js';
+import { detectTier } from '../src/profiles.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.NoToneMapping; // composite pass does ACES
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0e14);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1.4, 6);
+
+// Procedural matcap texture (no external asset): radial studio gradient.
+const mc = document.createElement('canvas'); mc.width = mc.height = 256;
+const g = mc.getContext('2d'); const grad = g.createRadialGradient(96, 80, 10, 128, 128, 150);
+grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.45, '#7fb2e5'); grad.addColorStop(1, '#101820');
+g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+const matcapTex = new THREE.CanvasTexture(mc);
+
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1, 0.32, 220, 36),
+  matcapMaterial(THREE, { map: matcapTex, rim: 0.5 }));
+scene.add(knot);
+for (let i = 0; i < 24; i++) {
+  const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 2),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(i / 24, 0.9, 2.2) }));
+  const a = i / 24 * Math.PI * 2; s.position.set(Math.cos(a) * 2.4, Math.sin(a * 2) * 0.9, Math.sin(a) * 1.2);
+  scene.add(s); // HDR-bright emissives feed bloom threshold
+}
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), contactShadowMaterial(THREE, {}));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.6; scene.add(shadow);
+
+let tier = detectTier({ coarsePointer: matchMedia('(pointer:coarse)').matches, dpr: devicePixelRatio });
+let composer;
+function build(t) {
+  tier = t; composer?.dispose();
+  renderer.setSize(innerWidth, innerHeight);
+  composer = createAAAComposer(THREE, renderer, { tier, width: innerWidth, height: innerHeight });
+  document.getElementById('tier').textContent =
+    `${tier} · est post ${composer.estimatedPostMs(innerWidth, innerHeight)}ms (ESTIMATE)`;
+}
+document.querySelectorAll('button').forEach((b) => b.onclick = () => build(b.dataset.t));
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); build(tier); });
+build(tier);
+
+let last = performance.now(), frames = [];
+function loop(now) {
+  requestAnimationFrame(loop);
+  knot.rotation.x = now * 0.0004; knot.rotation.y = now * 0.0006;
+  composer.markDirty();
+  composer.render(scene, camera, now / 1000);
+  frames.push(now - last); last = now; if (frames.length > 60) frames.shift();
+  const sorted = [...frames].sort((a, b) => a - b);
+  document.getElementById('stats').textContent =
+    `p95 frame ${sorted[Math.floor(0.95 * (sorted.length - 1))]?.toFixed(1)}ms · passes ${composer.queue.lastRan.join('>')}`;
+}
+requestAnimationFrame(loop);
+</script>

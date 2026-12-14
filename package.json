@@ -1,0 +1,12 @@
+{
+  "name": "three-aaa-addons",
+  "version": "0.1.0",
+  "description": "MIT AAA WebGL2 addons for Three.js — flagship look, tiered to measured low-end gates (Galaxy M02s/Adreno 506, Intel UHD 600)",
+  "type": "module",
+  "license": "MIT",
+  "author": "Shifat Masud",
+  "exports": { ".": "./src/index.js", "./tiers": "./src/tiers.js", "./shaders": "./src/shaders.js", "./pass-queue": "./src/pass-queue.js", "./profiles": "./src/profiles.js" },
+  "scripts": { "test": "node --test" },
+  "peerDependenciesMeta": { "three": { "optional": true } },
+  "keywords": ["threejs", "webgl2", "postprocessing", "bloom", "smaa", "low-end", "performance"]
+}
